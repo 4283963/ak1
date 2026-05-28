@@ -1,0 +1,18 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: water-service
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+
+express:
+  service:
+    url: http://localhost:3001
+
+logging:
+  level:
+    com.community.water: DEBUG
+    org.springframework.web: INFO

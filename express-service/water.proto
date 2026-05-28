@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package water;
+
+service WaterService {
+  rpc GetAllWaterMeters (GetAllRequest) returns (WaterMeterList);
+  rpc GetWaterMeter (GetMeterRequest) returns (WaterMeter);
+  rpc GetWaterRecords (GetRecordsRequest) returns (WaterRecordList);
+}
+
+message GetAllRequest {}
+
+message GetMeterRequest {
+  string meter_no = 1;
+}
+
+message GetRecordsRequest {
+  string meter_no = 1;
+  int32 limit = 2;
+}
+
+message WaterMeter {
+  int64 id = 1;
+  string meter_no = 2;
+  int32 building_id = 3;
+  string building_name = 4;
+  int32 unit_no = 5;
+  int32 floor_no = 6;
+  string room_no = 7;
+  string household_name = 8;
+  double current_reading = 9;
+  double last_reading = 10;
+  string last_report_time = 11;
+  bool is_leaking = 12;
+  string updated_at = 13;
+}
+
+message WaterMeterList {
+  repeated WaterMeter meters = 1;
+  int32 total = 2;
+}
+
+message WaterRecord {
+  int64 id = 1;
+  int64 meter_id = 2;
+  string meter_no = 3;
+  double reading = 4;
+  double increment = 5;
+  string report_time = 6;
+}
+
+message WaterRecordList {
+  repeated WaterRecord records = 1;
+  int32 total = 2;
+}

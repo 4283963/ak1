@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: water-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: community_water
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: water-mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "$SYS/broker/version", "-C", "1", "-i", "healthcheck"]
+      interval: 5s
+      timeout: 10s
+      retries: 5
+
+  express-service:
+    build:
+      context: ./express-service
+      dockerfile: Dockerfile
+    container_name: water-express
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: community_water
+      MQTT_BROKER: mqtt://mosquitto:1883
+      MQTT_TOPIC: water/meter/report
+      GRPC_PORT: 50051
+      HTTP_PORT: 3001
+      NODE_ENV: production
+    ports:
+      - "3001:3001"
+      - "50051:50051"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    restart: unless-stopped
+
+  spring-boot:
+    build:
+      context: ./spring-boot
+      dockerfile: Dockerfile
+    container_name: water-spring
+    environment:
+      SERVER_PORT: 8080
+      EXPRESS_SERVICE_URL: http://express-service:3001
+      JAVA_OPTS: "-Xmx256m -Xms128m"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - express-service
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: water-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - spring-boot
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  mosquitto_data:
+  mosquitto_log:
